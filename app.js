@@ -1,15 +1,34 @@
 const express = require("express");
+const { GoogleGenAI } = require("@google/genai");
+
 const app = express();
 const port = process.env.PORT || 3001;
+
 app.use(express.json());
 
-app.get("/", (req, res) => res.type('html').send(html));
+app.get("/", (req, res) => res.type("html").send(html));
+
 app.post("/api/chat", async (req, res) => {
   const { prompt } = req.body || {};
   if (!prompt) {
     return res.status(400).json({ error: "prompt is required" });
   }
-  return res.json({ reply: `Received prompt: ${prompt}` });
+
+  if (!process.env.GEMINI_API_KEY) {
+    return res.status(500).json({ error: "GEMINI_API_KEY is not configured" });
+  }
+
+  try {
+    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    const response = await ai.models.generateContent({
+      model: "gemini-2.5-flash",
+      contents: prompt,
+    });
+
+    return res.json({ reply: response.text });
+  } catch (err) {
+    return res.status(500).json({ error: "Failed to generate response" });
+  }
 });
 
 const server = app.listen(port, () => console.log(`Example app listening on port ${port}!`));
@@ -66,4 +85,4 @@ const html = `
     </section>
   </body>
 </html>
-`
+`;

@@ -6,36 +6,6 @@ const port = process.env.PORT || 3001;
 
 app.use(express.json());
 
-app.get("/", (req, res) => res.type("html").send(html));
-
-app.post("/api/chat", async (req, res) => {
-  const { prompt } = req.body || {};
-  if (!prompt) {
-    return res.status(400).json({ error: "prompt is required" });
-  }
-
-  if (!process.env.GEMINI_API_KEY) {
-    return res.status(500).json({ error: "GEMINI_API_KEY is not configured" });
-  }
-
-  try {
-    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-    const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: prompt,
-    });
-
-    return res.json({ reply: response.text });
-  } catch (err) {
-    return res.status(500).json({ error: "Failed to generate response" });
-  }
-});
-
-const server = app.listen(port, () => console.log(`Example app listening on port ${port}!`));
-
-server.keepAliveTimeout = 120 * 1000;
-server.headersTimeout = 120 * 1000;
-
 const html = `
 <!DOCTYPE html>
 <html>
@@ -70,19 +40,125 @@ const html = `
       }
       section {
         border-radius: 1em;
-        padding: 1em;
+        padding: 1.5em;
         position: absolute;
         top: 50%;
         left: 50%;
-        margin-right: -50%;
         transform: translate(-50%, -50%);
+        max-width: 520px;
+        width: 90%;
+      }
+      #chat-form {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      #prompt-input {
+        flex: 1;
+        padding: 8px 10px;
+        font-size: 1rem;
+      }
+      #chat-reply {
+        margin-top: 12px;
+        white-space: pre-wrap;
+        font-size: 1rem;
       }
     </style>
   </head>
   <body>
     <section>
-      Hello from Render!
+      <h1>Hello from Render!</h1>
+      <form id="chat-form">
+        <input id="prompt-input" type="text" placeholder="Ask something..." required />
+        <button type="submit">Send</button>
+      </form>
+      <pre id="chat-reply"></pre>
     </section>
+    <script>
+      const form = document.getElementById("chat-form");
+      const input = document.getElementById("prompt-input");
+      const replyBox = document.getElementById("chat-reply");
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const prompt = input.value.trim();
+        if (!prompt) return;
+
+        replyBox.textContent = "Thinking...";
+        try {
+          const res = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ prompt })
+          });
+          const data = await res.json();
+          replyBox.textContent = data.reply || data.error || "No reply";
+        } catch (err) {
+          replyBox.textContent = "Request failed";
+        }
+      });
+    </script>
   </body>
 </html>
 `;
+
+app.get("/", (req, res) => res.type("html").send(html));
+
+app.post("/api/chat", async (req, res) => {
+  const { prompt } = req.body || {};
+  if (!prompt) {
+    return res.status(400).json({ error: "prompt is required" });
+  }
+
+  if (!process.env.GEMINI_API_KEY) {
+    return res.status(500).json({ error: "GEMINI_API_KEY is not configured" });
+  }
+
+  try {
+    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    const response = await ai.models.generateContent({
+      model: "gemini-2.5-flash",
+      contents: prompt,
+    });
+
+    return res.json({ reply: response.text });
+  } catch (err) {
+    return res.status(500).json({ error: "Failed to generate response" });
+  }
+});
+
+const server = app.listen(port, () => console.log(\`Example app listening on port \${port}!\`));
+
+server.keepAliveTimeout = 120 * 1000;
+server.headersTimeout = 120 * 1000;
+`;
+
+app.get("/", (req, res) => res.type("html").send(html));
+
+app.post("/api/chat", async (req, res) => {
+  const { prompt } = req.body || {};
+  if (!prompt) {
+    return res.status(400).json({ error: "prompt is required" });
+  }
+
+  if (!process.env.GEMINI_API_KEY) {
+    return res.status(500).json({ error: "GEMINI_API_KEY is not configured" });
+  }
+
+  try {
+    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    const response = await ai.models.generateContent({
+      model: "gemini-2.5-flash",
+      contents: prompt,
+    });
+
+    return res.json({ reply: response.text });
+  } catch (err) {
+    return res.status(500).json({ error: "Failed to generate response" });
+  }
+});
+
+const server = app.listen(port, () => console.log(\`Example app listening on port \${port}!\`));
+
+server.keepAliveTimeout = 120 * 1000;
+server.headersTimeout = 120 * 1000;

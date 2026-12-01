@@ -131,34 +131,3 @@ const server = app.listen(port, () => console.log(\`Example app listening on por
 
 server.keepAliveTimeout = 120 * 1000;
 server.headersTimeout = 120 * 1000;
-`;
-
-app.get("/", (req, res) => res.type("html").send(html));
-
-app.post("/api/chat", async (req, res) => {
-  const { prompt } = req.body || {};
-  if (!prompt) {
-    return res.status(400).json({ error: "prompt is required" });
-  }
-
-  if (!process.env.GEMINI_API_KEY) {
-    return res.status(500).json({ error: "GEMINI_API_KEY is not configured" });
-  }
-
-  try {
-    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-    const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: prompt,
-    });
-
-    return res.json({ reply: response.text });
-  } catch (err) {
-    return res.status(500).json({ error: "Failed to generate response" });
-  }
-});
-
-const server = app.listen(port, () => console.log(\`Example app listening on port \${port}!\`));
-
-server.keepAliveTimeout = 120 * 1000;
-server.headersTimeout = 120 * 1000;
